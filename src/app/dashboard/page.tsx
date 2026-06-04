@@ -51,6 +51,7 @@ export default function DashboardPage() {
   const [confirmDeleteFixed, setConfirmDeleteFixed] = useState<ExpenseDTO | null>(null);
   const [editExpense, setEditExpense] = useState<EditExpense | null>(null);
   const [editIncome, setEditIncome] = useState<EditIncome | null>(null);
+  const [expenseWithVoice, setExpenseWithVoice] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -542,16 +543,30 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* ── FAB ── */}
-            <button
-              className="app-fab"
-              onClick={() => setShowExpenseModal(true)}
-              aria-label="Agregar gasto"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ width: 22, height: 22 }}>
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </button>
+            {/* ── FABs ── */}
+            <div className="app-fab-group">
+              <button
+                className="app-fab-btn"
+                onClick={() => { setExpenseWithVoice(true); setShowExpenseModal(true); }}
+                aria-label="Agregar gasto por voz"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ width: 22, height: 22 }}>
+                  <rect x="9" y="2" width="6" height="12" rx="3" />
+                  <path d="M5 10a7 7 0 0 0 14 0" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                  <line x1="8" y1="22" x2="16" y2="22" />
+                </svg>
+              </button>
+              <button
+                className="app-fab-btn"
+                onClick={() => { setExpenseWithVoice(false); setShowExpenseModal(true); }}
+                aria-label="Agregar gasto"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ width: 22, height: 22 }}>
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -562,7 +577,8 @@ export default function DashboardPage() {
           periodId={period.id}
           accounts={activeAccounts}
           defaultAccountId={activeAccounts.find((a) => a.isDefault)?.id}
-          onClose={() => setShowExpenseModal(false)}
+          withVoice={expenseWithVoice}
+          onClose={() => { setShowExpenseModal(false); setExpenseWithVoice(false); }}
           onSaved={fetchData}
         />
       )}

@@ -240,6 +240,68 @@
   }
 }
 
+/* ── FAB group (mic + add) ── */
+.app-fab-group {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  z-index: 20;
+}
+@media (min-width: 561px) {
+  .app-fab-group {
+    position: absolute;
+    right: 28px;
+    bottom: 28px;
+  }
+}
+@media (min-width: 900px) {
+  .app-fab-group {
+    position: fixed;
+    right: 32px;
+    bottom: 32px;
+  }
+}
+
+.app-fab-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 10px 30px -10px rgba(22,20,16,0.45);
+  transition: transform 0.2s, background 0.2s;
+}
+.app-fab-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  background: var(--accent);
+}
+
+/* ── Voice input modal ── */
+@keyframes voiceBar {
+  0%, 100% { height: 6px;  opacity: 0.5; }
+  50%       { height: 28px; opacity: 1;   }
+}
+
+.voice-bar {
+  width: 5px;
+  border-radius: 99px;
+  background: var(--line);
+  height: 6px;
+  align-self: flex-end;
+}
+.voice-bar--active {
+  background: var(--accent);
+  animation: voiceBar 0.85s ease-in-out infinite;
+}
+
 /* ── Base body ── */
 body {
   background: var(--bg);

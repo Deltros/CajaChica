@@ -3,6 +3,7 @@
 import { useState } from "react";
 import CategoryPicker from "./CategoryPicker";
 import NumericInput from "./NumericInput";
+import VoiceSection from "./VoiceSection";
 import * as apiClient from "@/apiClient";
 
 type Account = { id: string; name: string; isCreditCard: boolean };
@@ -21,6 +22,7 @@ type Props = {
   accounts: Account[];
   defaultAccountId?: string;
   editExpense?: EditExpense;
+  withVoice?: boolean;
   onClose: () => void;
   onSaved: () => void;
 };
@@ -41,7 +43,7 @@ const MONO_INPUT: React.CSSProperties = {
   fontVariantNumeric: "tabular-nums",
 };
 
-export default function ExpenseModal({ periodId, accounts, defaultAccountId, editExpense, onClose, onSaved }: Props) {
+export default function ExpenseModal({ periodId, accounts, defaultAccountId, editExpense, withVoice, onClose, onSaved }: Props) {
   const isEditing = !!editExpense;
   const [description, setDescription] = useState(editExpense?.description ?? "");
   const [amount, setAmount] = useState(editExpense ? String(editExpense.amount) : "");
@@ -113,6 +115,16 @@ export default function ExpenseModal({ periodId, accounts, defaultAccountId, edi
   return (
     <Modal title={isEditing ? "Editar gasto" : "Nuevo gasto"} onClose={onClose}>
       <form onSubmit={handleSubmit}>
+
+        {/* Sección de voz — solo cuando se abre con el botón micrófono */}
+        {withVoice && !isEditing && (
+          <VoiceSection
+            onParsed={(parsedAmount, parsedDescription) => {
+              if (parsedAmount) setAmount(parsedAmount);
+              if (parsedDescription) setDescription(parsedDescription);
+            }}
+          />
+        )}
 
         {/* Tipo */}
         {!isInstallment && (
