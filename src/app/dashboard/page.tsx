@@ -321,17 +321,18 @@ export default function DashboardPage() {
                                     key={accountId}
                                     onClick={() => setBalanceEdit({ account, calculated: balance, totalRemainingDebt, isCreditCard: account.isCreditCard })}
                                     style={{
-                                      display: "flex", alignItems: "center", justifyContent: "space-between",
+                                      display: "flex", alignItems: "center",
                                       padding: "14px 18px",
                                       borderTop: idx === 0 ? "none" : "1px solid var(--line-soft)",
                                       fontSize: 14, cursor: "pointer",
                                     }}
                                   >
-                                    <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                    <span style={{ display: "flex", alignItems: "center", gap: 10, flex: 1 }}>
                                       <span style={{ width: 10, height: 10, borderRadius: 3, background: DOT_COLORS[accountBalances.findIndex((b) => b.accountId === accountId) % DOT_COLORS.length], flexShrink: 0, display: "block" }} />
                                       {account.name}
                                     </span>
-                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
+                                    <span style={{ width: 1, alignSelf: "stretch", background: "var(--line-soft)", margin: "0 14px", flexShrink: 0 }} />
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, width: 170 }}>
                                       <span style={{ ...MONO, fontWeight: 500, fontSize: 13.5, color: balance > 0 ? "var(--accent)" : balance < 0 ? "var(--danger)" : "var(--ink-4)" }}>
                                         {balance < 0 ? neg(balance) : formatCLP(balance)}
                                       </span>
