@@ -25,6 +25,16 @@ const DOT_COLORS = ["var(--accent)", "var(--cool)", "#C2883D", "var(--ink-4)", "
 const MONO: React.CSSProperties = { fontFamily: "var(--font-geist-mono), ui-monospace, monospace", fontVariantNumeric: "tabular-nums" };
 const SERIF: React.CSSProperties = { fontFamily: "var(--font-instrument-serif), serif" };
 
+/** Collapsible sub-sections inside the "Gastos" card. Keys drive UI state only — never labels. */
+const ExpenseSection = {
+  INSTALLMENTS: "INSTALLMENTS",
+  FIXED: "FIXED",
+  SAVINGS: "SAVINGS",
+  VARIABLE: "VARIABLE",
+  PENDING: "PENDING",
+} as const;
+type ExpenseSection = (typeof ExpenseSection)[keyof typeof ExpenseSection];
+
 function neg(val: number) {
   return `−${formatCLP(Math.abs(val))}`;
 }
@@ -46,6 +56,7 @@ export default function DashboardPage() {
   const [showIngresos, setShowIngresos] = useState(true);
   const [showSaldo, setShowSaldo] = useState(true);
   const [showGastos, setShowGastos] = useState(true);
+  const [openSections, setOpenSections] = useState<ReadonlySet<ExpenseSection>>(() => new Set());
   const [showZeroAccounts, setShowZeroAccounts] = useState(false);
   const [selectedPending, setSelectedPending] = useState<ExpenseDTO | null>(null);
   const [confirmDeleteFixed, setConfirmDeleteFixed] = useState<ExpenseDTO | null>(null);
@@ -136,6 +147,16 @@ export default function DashboardPage() {
   function nextMonth() {
     if (month === 12) { setMonth(1); setYear((y) => y + 1); }
     else setMonth((m) => m + 1);
+  }
+
+  const isSectionOpen = (section: ExpenseSection) => openSections.has(section);
+  function toggleSection(section: ExpenseSection) {
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
   }
 
   const chevStyle = (open: boolean): React.CSSProperties => ({
@@ -408,7 +429,14 @@ export default function DashboardPage() {
                     {/* Cuotas */}
                     {(pendingInstallments.length > 0 || orphanedPlans.length > 0) && (
                       <>
-                        <CategoryHeader label="Cuotas" total={totalPendingInstallments} barColor="#D9724C" />
+                        <CategoryHeader
+                          label="Cuotas"
+                          total={totalPendingInstallments}
+                          barColor="#D9724C"
+                          open={isSectionOpen(ExpenseSection.INSTALLMENTS)}
+                          onToggle={() => toggleSection(ExpenseSection.INSTALLMENTS)}
+                        />
+                        {isSectionOpen(ExpenseSection.INSTALLMENTS) && (<>
                         {orphanedPlans.length > 0 && (
                           <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
                             {orphanedPlans.map((plan) => (
@@ -467,39 +495,71 @@ export default function DashboardPage() {
                             </li>
                           ))}
                         </ul>
+                        </>)}
                       </>
                     )}
 
                     {/* Gastos fijos */}
                     {fixedExpenses.length > 0 && (
                       <>
-                        <CategoryHeader label="Gastos fijos" total={totalFixed} barColor="var(--danger)" />
-                        <ExpenseList items={fixedExpenses} onDelete={handleDeleteExpense} onEdit={setEditExpense} />
+                        <CategoryHeader
+                          label="Gastos fijos"
+                          total={totalFixed}
+                          barColor="var(--danger)"
+                          open={isSectionOpen(ExpenseSection.FIXED)}
+                          onToggle={() => toggleSection(ExpenseSection.FIXED)}
+                        />
+                        {isSectionOpen(ExpenseSection.FIXED) && (
+                          <ExpenseList items={fixedExpenses} onDelete={handleDeleteExpense} onEdit={setEditExpense} />
+                        )}
                       </>
                     )}
 
                     {/* Ahorros */}
                     {savings.length > 0 && (
                       <>
-                        <CategoryHeader label="Ahorros" total={totalSavings} barColor="var(--cool)" />
-                        <ExpenseList items={savings} onDelete={handleDeleteExpense} onEdit={setEditExpense} />
+                        <CategoryHeader
+                          label="Ahorros"
+                          total={totalSavings}
+                          barColor="var(--cool)"
+                          open={isSectionOpen(ExpenseSection.SAVINGS)}
+                          onToggle={() => toggleSection(ExpenseSection.SAVINGS)}
+                        />
+                        {isSectionOpen(ExpenseSection.SAVINGS) && (
+                          <ExpenseList items={savings} onDelete={handleDeleteExpense} onEdit={setEditExpense} />
+                        )}
                       </>
                     )}
 
                     {/* Gastos variables */}
-                    <CategoryHeader label="Gastos variables" total={totalVariable} barColor="#E3A15E" />
-                    <ExpenseList
-                      items={variableExpenses}
-                      onDelete={handleDeleteExpense}
-                      onEdit={setEditExpense}
-                      showDate
-                      emptyText="Sin gastos variables aún"
+                    <CategoryHeader
+                      label="Gastos variables"
+                      total={totalVariable}
+                      barColor="#E3A15E"
+                      open={isSectionOpen(ExpenseSection.VARIABLE)}
+                      onToggle={() => toggleSection(ExpenseSection.VARIABLE)}
                     />
+                    {isSectionOpen(ExpenseSection.VARIABLE) && (
+                      <ExpenseList
+                        items={variableExpenses}
+                        onDelete={handleDeleteExpense}
+                        onEdit={setEditExpense}
+                        showDate
+                        emptyText="Sin gastos variables aún"
+                      />
+                    )}
 
                     {/* Gastos pendientes */}
                     {pendingExpenses.length > 0 && (
                       <>
-                        <CategoryHeader label="Gastos pendientes" total={totalPending} barColor="var(--pending)" />
+                        <CategoryHeader
+                          label="Gastos pendientes"
+                          total={totalPending}
+                          barColor="var(--pending)"
+                          open={isSectionOpen(ExpenseSection.PENDING)}
+                          onToggle={() => toggleSection(ExpenseSection.PENDING)}
+                        />
+                        {isSectionOpen(ExpenseSection.PENDING) && (
                         <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
                           {pendingExpenses.map((e, idx) => (
                             <li
@@ -514,11 +574,14 @@ export default function DashboardPage() {
                             >
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <span style={{ fontSize: 14.5, color: "var(--ink)" }}>{e.description}</span>
-                                {(e.account || e.categories.length > 0) && (
-                                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, fontSize: 11 }}>
-                                    {e.account && (
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, fontSize: 11 }}>
+                                    {e.account ? (
                                       <span style={{ padding: "2px 8px", borderRadius: 99, background: "var(--pending-soft)", color: "var(--pending)" }}>
                                         {e.account.name}
+                                      </span>
+                                    ) : (
+                                      <span style={{ padding: "2px 8px", borderRadius: 99, background: "var(--bg-soft)", color: "var(--ink-3)", border: "1px dashed var(--line)" }}>
+                                        Sin cuenta
                                       </span>
                                     )}
                                     {e.categories.map(({ category }) => (
@@ -526,8 +589,7 @@ export default function DashboardPage() {
                                         {category.name}
                                       </span>
                                     ))}
-                                  </div>
-                                )}
+                                </div>
                               </div>
                               <span style={{ ...MONO, fontSize: 14, fontWeight: 500, color: "var(--pending)", whiteSpace: "nowrap" }}>
                                 {formatCLP(e.amount)}
@@ -535,6 +597,7 @@ export default function DashboardPage() {
                             </li>
                           ))}
                         </ul>
+                        )}
                       </>
                     )}
                   </div>
