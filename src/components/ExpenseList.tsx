@@ -15,9 +15,11 @@ type Props = {
   onEdit?: (expense: ExpenseDTO) => void;
   showDate?: boolean;
   emptyText?: string;
+  /** Show a "Sin cuenta" chip on expenses with no account assigned. */
+  showMissingAccount?: boolean;
 };
 
-export default function ExpenseList({ items, onDelete, onEdit, showDate = false, emptyText }: Props) {
+export default function ExpenseList({ items, onDelete, onEdit, showDate = false, emptyText, showMissingAccount = false }: Props) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   if (items.length === 0 && emptyText) {
@@ -46,11 +48,15 @@ export default function ExpenseList({ items, onDelete, onEdit, showDate = false,
               )}
               <span style={{ fontSize: 14.5, color: "var(--ink)" }}>{e.description}</span>
             </div>
-            {(e.account || e.categories.length > 0 || e.recurringEndYear != null) && (
+            {(e.account || showMissingAccount || e.categories.length > 0 || e.recurringEndYear != null) && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", fontSize: 11 }}>
-                {e.account && (
+                {e.account ? (
                   <span style={{ padding: "2px 8px", borderRadius: 99, background: "var(--bg-soft)", color: "var(--ink-2)", border: "1px solid var(--line)" }}>
                     {e.account.name}
+                  </span>
+                ) : showMissingAccount && (
+                  <span style={{ padding: "2px 8px", borderRadius: 99, background: "var(--bg-soft)", color: "var(--ink-3)", border: "1px dashed var(--line)" }}>
+                    Sin cuenta
                   </span>
                 )}
                 {e.categories.map(({ category }) => (

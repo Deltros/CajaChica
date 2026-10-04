@@ -510,7 +510,7 @@ export default function DashboardPage() {
                           onToggle={() => toggleSection(ExpenseSection.FIXED)}
                         />
                         {isSectionOpen(ExpenseSection.FIXED) && (
-                          <ExpenseList items={fixedExpenses} onDelete={handleDeleteExpense} onEdit={setEditExpense} />
+                          <ExpenseList items={fixedExpenses} onDelete={handleDeleteExpense} onEdit={setEditExpense} showMissingAccount />
                         )}
                       </>
                     )}
@@ -545,6 +545,7 @@ export default function DashboardPage() {
                         onDelete={handleDeleteExpense}
                         onEdit={setEditExpense}
                         showDate
+                        showMissingAccount
                         emptyText="Sin gastos variables aún"
                       />
                     )}
