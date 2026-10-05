@@ -7,7 +7,7 @@ import type {
   InstallmentEntry,
   PlanEntry,
 } from "../types";
-import { installmentNumberForPeriod } from "./installments";
+import { installmentNumberForPeriod, isPendingPlan } from "./installments";
 
 export function computeAccountBalance(
   account: AccountRef,
@@ -26,19 +26,26 @@ export function computeAccountBalance(
     .filter((e) => e.accountId === account.id && e.type !== ExpenseType.PENDING)
     .reduce((s, e) => s + e.amount, 0);
 
-  const instSpent = installments
-    .filter((i) => !i.isPaid && i.plan.accountId === account.id)
+  const accountInstallments = installments.filter((i) => !i.isPaid && i.plan.accountId === account.id);
+
+  const instSpent = accountInstallments
+    .filter((i) => !isPendingPlan(i.plan))
+    .reduce((s, i) => s + i.amount, 0);
+
+  // Installments of a not-yet-confirmed plan behave like PENDING expenses: shown, but not deducted.
+  const pendingInstSpent = accountInstallments
+    .filter((i) => isPendingPlan(i.plan))
     .reduce((s, i) => s + i.amount, 0);
 
   const pendingSpent = expenses
     .filter((e) => e.accountId === account.id && e.type === ExpenseType.PENDING)
-    .reduce((s, e) => s + e.amount, 0);
+    .reduce((s, e) => s + e.amount, 0) + pendingInstSpent;
 
   // Uses time-based offset because paidInstallments is never incremented (no payment confirmation
   // module exists yet). When a "mark as paid" module is added, replace installmentNumberForPeriod
   // with (totalInstallments - paidInstallments) so remaining debt reflects actual payments.
   const plansDebt = allPlans
-    .filter((p) => p.accountId === account.id)
+    .filter((p) => p.accountId === account.id && !isPendingPlan(p))
     .reduce((s, p) => {
       const currentInstallment = installmentNumberForPeriod(p, year, month);
       const remaining = Math.max(0, p.totalInstallments - currentInstallment + 1);

@@ -18,3 +18,9 @@ export const AccountType = {
   CASH: "CASH",
 } as const;
 export type AccountType = (typeof AccountType)[keyof typeof AccountType];
+
+export const InstallmentPlanStatus = {
+  ACTIVE: "ACTIVE",
+  PENDING: "PENDING",
+} as const;
+export type InstallmentPlanStatus = (typeof InstallmentPlanStatus)[keyof typeof InstallmentPlanStatus];

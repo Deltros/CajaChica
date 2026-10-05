@@ -8,6 +8,7 @@ import type {
   PeriodSummary,
 } from "../types";
 import { computeAccountBalance } from "./accountBalance";
+import { isPendingPlan } from "./installments";
 
 function daysLeftInMonth(year: number, month: number, today: Date): number {
   const totalDays = new Date(year, month, 0).getDate();
@@ -38,9 +39,16 @@ export function computePeriodSummary(
   const totalFixed = expenses.filter((e) => e.type === ExpenseType.FIXED).reduce((s, e) => s + e.amount, 0);
   const totalSavings = expenses.filter((e) => e.type === ExpenseType.SAVING).reduce((s, e) => s + e.amount, 0);
   const totalVariable = expenses.filter((e) => e.type === ExpenseType.VARIABLE).reduce((s, e) => s + e.amount, 0);
-  const totalPending = expenses.filter((e) => e.type === ExpenseType.PENDING).reduce((s, e) => s + e.amount, 0);
-  const totalPendingInstallments = installments
-    .filter((i) => !i.isPaid)
+  const unpaidInstallments = installments.filter((i) => !i.isPaid);
+  // Installments of a PENDING plan count as pending spend, not as committed installments.
+  const totalPendingPlanInstallments = unpaidInstallments
+    .filter((i) => isPendingPlan(i.plan))
+    .reduce((s, i) => s + i.amount, 0);
+  const totalPending =
+    expenses.filter((e) => e.type === ExpenseType.PENDING).reduce((s, e) => s + e.amount, 0) +
+    totalPendingPlanInstallments;
+  const totalPendingInstallments = unpaidInstallments
+    .filter((i) => !isPendingPlan(i.plan))
     .reduce((s, i) => s + i.amount, 0);
 
   const accountBalances = accounts.map((account) =>

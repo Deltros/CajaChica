@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { InstallmentPlanStatus } from "@/domain/enums";
 
 export type CreateInstallmentPlanData = {
   userId: string;
@@ -9,6 +10,7 @@ export type CreateInstallmentPlanData = {
   totalInstallments: number;
   startYear: number;
   startMonth: number;
+  status: InstallmentPlanStatus;
 };
 
 export const InstallmentRepository = {
@@ -56,6 +58,10 @@ export const InstallmentRepository = {
     return prisma.periodInstallment.create({
       data: { periodId, planId, amount },
     });
+  },
+
+  updateStatus(id: string, status: InstallmentPlanStatus) {
+    return prisma.installmentPlan.update({ where: { id }, data: { status } });
   },
 
   deletePlan(id: string) {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AccountDTO, InstallmentPlanDTO } from "@/domain/types";
+import { isPendingPlan } from "@/domain/calculators/installments";
 
 const MONO: React.CSSProperties = {
   fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
@@ -35,6 +36,11 @@ export default function OrphanedPlanItem({ plan, accounts, onDelete }: Props) {
           <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "var(--bg-soft)", color: "var(--ink-3)", border: "1px solid var(--line)", letterSpacing: "0.08em" }}>
             sin cuota este mes
           </span>
+          {isPendingPlan(plan) && (
+            <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 99, background: "var(--pending-soft)", color: "var(--pending)", letterSpacing: "0.08em" }}>
+              pendiente
+            </span>
+          )}
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 11, color: "var(--ink-3)" }}>
           {acc && (

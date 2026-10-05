@@ -1,5 +1,6 @@
 import { InstallmentRepository } from "@/repositories/InstallmentRepository";
 import { PeriodRepository } from "@/repositories/PeriodRepository";
+import { InstallmentPlanStatus } from "@/domain/enums";
 
 function addMonths(year: number, month: number, delta: number) {
   const date = new Date(year, month - 1 + delta, 1);
@@ -13,6 +14,7 @@ type CreatePlanInput = {
   totalInstallments: number;
   startThisMonth: boolean;
   accountId?: string;
+  status: InstallmentPlanStatus;
 };
 
 export const InstallmentService = {
@@ -40,11 +42,21 @@ export const InstallmentService = {
         totalInstallments: input.totalInstallments,
         startYear: firstInstallmentDate.year,
         startMonth: firstInstallmentDate.month,
+        status: input.status,
       },
       input.startThisMonth
         ? { periodId: input.periodId, amount: input.installmentAmount }
         : null,
     );
+  },
+
+  // Converts a PENDING plan into a regular one: all its installments start counting against balances.
+  async confirm(id: string, userId: string) {
+    const plan = await InstallmentRepository.findById(id, userId);
+    if (!plan) return null;
+    if (plan.status === InstallmentPlanStatus.ACTIVE) return plan;
+
+    return InstallmentRepository.updateStatus(id, InstallmentPlanStatus.ACTIVE);
   },
 
   async delete(id: string, userId: string) {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { AccountDTO, PeriodResponse, InstallmentPlanDTO } from "@/domain/types";
-import { ExpenseType, type EntrySource } from "@/domain/enums";
+import { ExpenseType, type EntrySource, type InstallmentPlanStatus } from "@/domain/enums";
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
@@ -36,6 +36,14 @@ export function deleteInstallmentPlan(id: string): Promise<{ ok: boolean }> {
   return request(`/api/installments?id=${id}`, { method: "DELETE" });
 }
 
+export function confirmInstallmentPlan(id: string) {
+  return request("/api/installments", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+}
+
 type CreateInstallmentPlanInput = {
   periodId: string;
   name: string;
@@ -43,6 +51,7 @@ type CreateInstallmentPlanInput = {
   totalInstallments: number;
   startThisMonth: boolean;
   accountId?: string;
+  status?: InstallmentPlanStatus;
 };
 
 export function createInstallmentPlan(data: CreateInstallmentPlanInput) {

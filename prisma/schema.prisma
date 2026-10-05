@@ -127,6 +127,7 @@ model InstallmentPlan {
   installmentAmount Int
   totalInstallments Int
   paidInstallments  Int      @default(0)
+  status            InstallmentPlanStatus @default(ACTIVE)
   startYear         Int
   startMonth        Int
   createdAt         DateTime @default(now())
@@ -134,6 +135,12 @@ model InstallmentPlan {
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   account     Account?            @relation(fields: [accountId], references: [id], onDelete: SetNull)
   periodItems PeriodInstallment[]
+}
+
+// PENDING: el plan aún no se confirma; sus cuotas no descuentan saldo hasta pasar a ACTIVE.
+enum InstallmentPlanStatus {
+  ACTIVE
+  PENDING
 }
 
 // Categorías de gastos (tags)

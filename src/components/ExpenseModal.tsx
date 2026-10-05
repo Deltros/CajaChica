@@ -5,6 +5,7 @@ import CategoryPicker from "./CategoryPicker";
 import NumericInput from "./NumericInput";
 import VoiceSection from "./VoiceSection";
 import * as apiClient from "@/apiClient";
+import { ExpenseType, InstallmentPlanStatus } from "@/domain/enums";
 
 type Account = { id: string; name: string; isCreditCard: boolean };
 
@@ -88,6 +89,7 @@ export default function ExpenseModal({ periodId, accounts, defaultAccountId, edi
           totalInstallments: installmentsNum,
           startThisMonth,
           accountId: accountId || undefined,
+          status: type === ExpenseType.PENDING ? InstallmentPlanStatus.PENDING : InstallmentPlanStatus.ACTIVE,
         });
       } else {
         await apiClient.createExpense({
@@ -200,7 +202,7 @@ export default function ExpenseModal({ periodId, accounts, defaultAccountId, edi
         )}
 
         {/* Toggle cuotas — solo visible con cuenta de crédito seleccionada */}
-        {!isEditing && type !== "PENDING" && selectedIsCreditCard && (
+        {!isEditing && selectedIsCreditCard && (
           <div style={{ marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", fontSize: 14, color: "var(--ink-2)" }}>
               <span>Pagar en cuotas</span>
@@ -244,6 +246,22 @@ export default function ExpenseModal({ periodId, accounts, defaultAccountId, edi
                   {startThisMonth
                     ? "La cuota 1 se descuenta del mes actual"
                     : "La cuota 1 se descuenta del mes que viene"}
+                </p>
+              </div>
+            </label>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", fontSize: 14, color: "var(--ink-2)" }}>
+              <input
+                type="checkbox"
+                checked={type === ExpenseType.PENDING}
+                onChange={(e) => setType(e.target.checked ? ExpenseType.PENDING : ExpenseType.VARIABLE)}
+                style={{ marginTop: 2 }}
+              />
+              <div>
+                <p style={{ margin: "0 0 2px", fontWeight: 500, color: "var(--ink)" }}>Dejar como pendiente</p>
+                <p style={{ margin: 0, fontSize: 12, color: "var(--ink-3)" }}>
+                  {type === ExpenseType.PENDING
+                    ? "Las cuotas quedan pendientes en cada mes hasta pasarlas a gasto normal"
+                    : "Las cuotas se descuentan del saldo cada mes"}
                 </p>
               </div>
             </label>

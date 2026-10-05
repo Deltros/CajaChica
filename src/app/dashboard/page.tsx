@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { formatCLP } from "@/lib/format";
-import { installmentNumberForPeriod } from "@/domain/calculators/installments";
+import { installmentNumberForPeriod, isPendingPlan } from "@/domain/calculators/installments";
 import * as apiClient from "@/apiClient";
 import type { AccountDTO, ExpenseDTO, IncomeDTO, PeriodDTO, PeriodInstallmentDTO, InstallmentPlanDTO, PeriodSummary } from "@/domain/types";
 import ExpenseModal, { Modal, type EditExpense } from "@/components/ExpenseModal";
@@ -107,6 +107,12 @@ export default function DashboardPage() {
     fetchData();
   }
 
+  async function handleConfirmInstallmentPlan(planId: string) {
+    await apiClient.confirmInstallmentPlan(planId);
+    setSelectedInstallment(null);
+    fetchData();
+  }
+
   async function handleDeleteIncome(id: string) {
     await apiClient.deleteIncome(id);
     fetchData();
@@ -119,8 +125,10 @@ export default function DashboardPage() {
   const savings = period?.expenses.filter((e) => e.type === ExpenseType.SAVING) ?? [];
   const variableExpenses = period?.expenses.filter((e) => e.type === ExpenseType.VARIABLE) ?? [];
   const pendingExpenses = period?.expenses.filter((e) => e.type === ExpenseType.PENDING) ?? [];
-  const pendingInstallments = period?.installments.filter((i) => !i.isPaid) ?? [];
-  const orphanedPlans = allPlans.filter((p) => !pendingInstallments.some((pi) => pi.planId === p.id));
+  const unpaidInstallments = period?.installments.filter((i) => !i.isPaid) ?? [];
+  const activeInstallments = unpaidInstallments.filter((i) => !isPendingPlan(i.plan));
+  const pendingPlanInstallments = unpaidInstallments.filter((i) => isPendingPlan(i.plan));
+  const orphanedPlans = allPlans.filter((p) => !unpaidInstallments.some((pi) => pi.planId === p.id));
 
   const {
     totalIncome = 0,
@@ -427,7 +435,7 @@ export default function DashboardPage() {
                 {showGastos && (
                   <div style={{ borderTop: "1px solid var(--line-soft)" }}>
                     {/* Cuotas */}
-                    {(pendingInstallments.length > 0 || orphanedPlans.length > 0) && (
+                    {(activeInstallments.length > 0 || orphanedPlans.length > 0) && (
                       <>
                         <CategoryHeader
                           label="Cuotas"
@@ -450,7 +458,7 @@ export default function DashboardPage() {
                           </ul>
                         )}
                         <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                          {pendingInstallments.map((inst) => (
+                          {activeInstallments.map((inst) => (
                             <li
                               key={inst.id}
                               onClick={() => setSelectedInstallment(inst)}
@@ -551,7 +559,7 @@ export default function DashboardPage() {
                     )}
 
                     {/* Gastos pendientes */}
-                    {pendingExpenses.length > 0 && (
+                    {(pendingExpenses.length > 0 || pendingPlanInstallments.length > 0) && (
                       <>
                         <CategoryHeader
                           label="Gastos pendientes"
@@ -597,6 +605,38 @@ export default function DashboardPage() {
                               </span>
                             </li>
                           ))}
+                          {pendingPlanInstallments.map((inst, idx) => {
+                            const acc = inst.plan.accountId ? accounts.find((a) => a.id === inst.plan.accountId) : null;
+                            return (
+                              <li
+                                key={inst.id}
+                                onClick={() => setSelectedInstallment(inst)}
+                                style={{
+                                  display: "flex", alignItems: "flex-start", justifyContent: "space-between",
+                                  gap: 12, padding: "14px 18px",
+                                  borderTop: idx === 0 && pendingExpenses.length === 0 ? "none" : "1px solid var(--line-soft)",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <span style={{ fontSize: 14.5, color: "var(--ink)" }}>{inst.plan.name}</span>
+                                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, fontSize: 11 }}>
+                                    <span style={{ padding: "2px 8px", borderRadius: 99, background: "var(--pending-soft)", color: "var(--pending)" }}>
+                                      Cuota {installmentNumberForPeriod(inst.plan, year, month)} de {inst.plan.totalInstallments}
+                                    </span>
+                                    {acc && (
+                                      <span style={{ padding: "2px 8px", borderRadius: 99, background: "var(--pending-soft)", color: "var(--pending)" }}>
+                                        {acc.name}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                <span style={{ ...MONO, fontSize: 14, fontWeight: 500, color: "var(--pending)", whiteSpace: "nowrap" }}>
+                                  {formatCLP(inst.amount)}
+                                </span>
+                              </li>
+                            );
+                          })}
                         </ul>
                         )}
                       </>
@@ -714,6 +754,7 @@ export default function DashboardPage() {
       {selectedInstallment && (
         <Modal
           title={selectedInstallment.plan.name}
+          eyebrow={isPendingPlan(selectedInstallment.plan) ? "Cuotas pendientes" : undefined}
           onClose={() => { setSelectedInstallment(null); setConfirmDeleteInstallment(false); }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -751,6 +792,14 @@ export default function DashboardPage() {
                 ));
               })()}
             </div>
+            {isPendingPlan(selectedInstallment.plan) && !confirmDeleteInstallment && (
+              <button
+                onClick={() => handleConfirmInstallmentPlan(selectedInstallment.planId)}
+                style={{ width: "100%", padding: "13px", borderRadius: 14, border: "none", background: "var(--pending)", color: "#fff", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500 }}
+              >
+                Pasar a gasto normal
+              </button>
+            )}
             {confirmDeleteInstallment ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <p style={{ fontSize: 13, textAlign: "center", color: "var(--ink-2)", margin: 0 }}>¿Eliminar este plan de cuotas?</p>

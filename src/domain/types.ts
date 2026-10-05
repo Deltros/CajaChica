@@ -1,4 +1,4 @@
-import type { AccountType, EntrySource, ExpenseType } from "./enums";
+import type { AccountType, EntrySource, ExpenseType, InstallmentPlanStatus } from "./enums";
 
 // ── Entidades base ────────────────────────────────────────────────────────────
 
@@ -56,6 +56,7 @@ export type InstallmentPlanDTO = {
   accountId: string | null;
   startYear: number;
   startMonth: number;
+  status: InstallmentPlanStatus;
 };
 
 export type PeriodInstallmentDTO = {
@@ -100,11 +101,14 @@ export type ExpenseEntry = {
 export type InstallmentEntry = {
   isPaid: boolean;
   amount: number;
-  plan: { accountId: string | null };
+  // Omitted status means ACTIVE (the schema default).
+  plan: { accountId: string | null; status?: InstallmentPlanStatus };
 };
 
 export type PlanEntry = {
   accountId: string | null;
+  // Omitted status means ACTIVE (the schema default).
+  status?: InstallmentPlanStatus;
   totalInstallments: number;
   installmentAmount: number;
   startYear: number;
