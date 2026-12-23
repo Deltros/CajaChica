@@ -5,6 +5,7 @@ import { Modal } from "./ExpenseModal";
 import CategoryPicker from "./CategoryPicker";
 import NumericInput from "./NumericInput";
 import * as apiClient from "@/apiClient";
+import { IncomeStatus } from "@/domain/enums";
 
 type Account = { id: string; name: string; type: string; isCreditCard: boolean };
 
@@ -13,6 +14,7 @@ export type EditIncome = {
   amount: number;
   label: string | null;
   accountId: string;
+  status: IncomeStatus;
   categories: { category: { id: string; name: string } }[];
 };
 
@@ -44,6 +46,7 @@ export default function IncomeModal({ periodId, accounts, editIncome, onClose, o
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     editIncome?.categories.map((c) => c.category.id) ?? []
   );
+  const [status, setStatus] = useState<IncomeStatus>(editIncome?.status ?? IncomeStatus.RECEIVED);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -60,6 +63,7 @@ export default function IncomeModal({ periodId, accounts, editIncome, onClose, o
           amount: parseInt(amount),
           label: label || null,
           accountId,
+          status,
           categoryIds: selectedCategories,
         });
       } else {
@@ -68,6 +72,7 @@ export default function IncomeModal({ periodId, accounts, editIncome, onClose, o
           accountId,
           amount: parseInt(amount),
           label: label || undefined,
+          status,
           categoryIds: selectedCategories.length > 0 ? selectedCategories : undefined,
         });
       }
@@ -144,6 +149,24 @@ export default function IncomeModal({ periodId, accounts, editIncome, onClose, o
           </label>
           <CategoryPicker selected={selectedCategories} onChange={setSelectedCategories} />
         </div>
+
+        {/* Pendiente */}
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", fontSize: 14, color: "var(--ink-2)", marginBottom: 14 }}>
+          <input
+            type="checkbox"
+            checked={status === IncomeStatus.PENDING}
+            onChange={(e) => setStatus(e.target.checked ? IncomeStatus.PENDING : IncomeStatus.RECEIVED)}
+            style={{ marginTop: 2 }}
+          />
+          <div>
+            <p style={{ margin: "0 0 2px", fontWeight: 500, color: "var(--ink)" }}>Dejar como pendiente</p>
+            <p style={{ margin: 0, fontSize: 12, color: "var(--ink-3)" }}>
+              {status === IncomeStatus.PENDING
+                ? "No suma al saldo hasta pasarlo a ingreso normal"
+                : "El ingreso suma al saldo de inmediato"}
+            </p>
+          </div>
+        </label>
 
         {error && (
           <p style={{ fontSize: 13, color: "var(--danger)", marginBottom: 12 }}>{error}</p>

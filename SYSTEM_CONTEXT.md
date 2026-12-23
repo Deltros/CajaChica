@@ -55,6 +55,12 @@ src/
 | `SAVING` | Ahorro |
 | `PENDING` | Gasto pendiente de confirmar (no cuenta en el balance diario) |
 
+### `IncomeStatus`
+| Valor | Significado |
+|-------|-------------|
+| `RECEIVED` | Ingreso recibido (default); suma al saldo |
+| `PENDING` | Ingreso pendiente; no suma al saldo hasta pasarlo a `RECEIVED`, solo a los valores "con pendientes" |
+
 ### `EntrySource`
 | Valor | Quién lo crea | Dónde aparece |
 |-------|---------------|---------------|
@@ -77,7 +83,7 @@ User → MonthlyPeriod[] → Expense[]
 
 - **`MonthlyPeriod`**: período mensual por usuario. Se crea automáticamente al acceder.
 - **`Expense`**: gasto ligado a un período. Campos clave: `type`, `source`, `accountId`, `recurringGroupId`.
-- **`Income`**: ingreso ligado a un período. Campos clave: `source`, `accountId`.
+- **`Income`**: ingreso ligado a un período. Campos clave: `source`, `status`, `accountId`.
 - **`InstallmentPlan`**: plan de cuotas del usuario (ej: bicicleta $120k en 3 cuotas). **No está ligado a un período** — existe a nivel usuario.
 - **`PeriodInstallment`**: vínculo entre un plan y un período concreto. Se propaga automáticamente en `PeriodService`.
 - **`paidInstallments`** en `InstallmentPlan`: siempre es 0 — no hay módulo de confirmación de pago aún. El cálculo de cuotas restantes usa offset de fechas.
@@ -119,7 +125,7 @@ GET /api/periods
 ### Cuentas normales (débito, efectivo)
 
 ```
-balance = ingresos - gastos_no_pending - cuotas_del_período
+balance = ingresos_no_pending - gastos_no_pending - cuotas_del_período
 ```
 
 ### Tarjetas de crédito (`isCreditCard = true`)
@@ -149,6 +155,8 @@ Donde `instSpent` = cuotas del período actual (de `PeriodInstallment`, no de `a
   accountId: string
   balance: number           // saldo de la cuenta (negativo = deuda)
   pendingSpent: number      // suma de gastos PENDING (para mostrar "con pendientes")
+  pendingIncome: number     // suma de ingresos PENDING (siempre 0 en tarjetas de crédito)
+  balanceWithPending: number // balance - pendingSpent + pendingIncome
   totalRemainingDebt: number // deuda total de la tarjeta (cuotas futuras + ajustes + gastos)
   postAdjUserSpent: number  // siempre 0 (campo legacy, no usar externamente)
 }
@@ -200,9 +208,10 @@ Antes del fix, `postAdjUserSpent` dependía de la fecha de la última entrada de
 
 Agrega los resultados de `computeAccountBalance` para todas las cuentas activas y calcula:
 
-- `totalIncome`, `totalFixed`, `totalSavings`, `totalVariable`, `totalPending`, `totalPendingInstallments`
+- `totalIncome` (solo recibidos), `totalPendingIncome`, `totalFixed`, `totalSavings`, `totalVariable`, `totalPending`, `totalPendingInstallments`
 - `remaining` = totalPositive + totalNegative (suma de todos los balances)
 - `dailyBudget` = `remaining / daysLeftInMonth`
+- `dailyBudgetWithPending` = `(remaining - totalPending + totalPendingIncome) / daysLeftInMonth`
 - `effectiveTotalVariable` = `max(0, totalIncome - totalFixed - totalSavings - totalPendingInstallments - remaining)`
 - `accountBalances[]`
 

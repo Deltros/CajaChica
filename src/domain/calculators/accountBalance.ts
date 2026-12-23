@@ -7,6 +7,7 @@ import type {
   InstallmentEntry,
   PlanEntry,
 } from "../types";
+import { isPendingIncome } from "./incomes";
 import { installmentNumberForPeriod, isPendingPlan } from "./installments";
 
 export function computeAccountBalance(
@@ -18,9 +19,10 @@ export function computeAccountBalance(
   year: number,
   month: number,
 ): AccountBalanceSummary {
-  const inc = incomes
-    .filter((i) => i.accountId === account.id)
-    .reduce((s, i) => s + i.amount, 0);
+  const accountIncomes = incomes.filter((i) => i.accountId === account.id);
+  const receivedIncomes = accountIncomes.filter((i) => !isPendingIncome(i));
+
+  const inc = receivedIncomes.reduce((s, i) => s + i.amount, 0);
 
   const spent = expenses
     .filter((e) => e.accountId === account.id && e.type !== ExpenseType.PENDING)
@@ -56,8 +58,8 @@ export function computeAccountBalance(
     .filter((e) => e.accountId === account.id && e.source === EntrySource.BALANCE_ADJUST_TOTAL)
     .reduce((s, e) => s + e.amount, 0);
 
-  const adjIncomes = incomes
-    .filter((i) => i.accountId === account.id && i.source === EntrySource.BALANCE_ADJUST_TOTAL)
+  const adjIncomes = receivedIncomes
+    .filter((i) => i.source === EntrySource.BALANCE_ADJUST_TOTAL)
     .reduce((s, i) => s + i.amount, 0);
 
   const totalRemainingDebt = plansDebt + adjExpenses - adjIncomes;
@@ -72,19 +74,31 @@ export function computeAccountBalance(
       )
       .reduce((s, e) => s + e.amount, 0);
 
+    const balance = -(instSpent + adjExpenses - adjIncomes + postAdjUserSpent);
+
     return {
       accountId: account.id,
-      balance: -(instSpent + adjExpenses - adjIncomes + postAdjUserSpent),
+      balance,
       pendingSpent,
+      // User incomes never affect a credit card balance, so there is nothing pending to project.
+      pendingIncome: 0,
+      balanceWithPending: balance - pendingSpent,
       totalRemainingDebt: totalRemainingDebt + postAdjUserSpent,
       postAdjUserSpent: 0,
     };
   }
 
+  const balance = inc - spent - instSpent;
+  const pendingIncome = accountIncomes
+    .filter(isPendingIncome)
+    .reduce((s, i) => s + i.amount, 0);
+
   return {
     accountId: account.id,
-    balance: inc - spent - instSpent,
+    balance,
     pendingSpent,
+    pendingIncome,
+    balanceWithPending: balance - pendingSpent + pendingIncome,
     totalRemainingDebt: 0,
     postAdjUserSpent: 0,
   };

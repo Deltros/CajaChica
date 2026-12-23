@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { EntrySource } from "@/domain/enums";
+import type { EntrySource, IncomeStatus } from "@/domain/enums";
 
 export type CreateIncomeData = {
   periodId: string;
@@ -7,6 +7,7 @@ export type CreateIncomeData = {
   amount: number;
   label?: string;
   source: EntrySource;
+  status?: IncomeStatus;
   categoryIds?: string[];
 };
 
@@ -14,6 +15,7 @@ export type UpdateIncomeData = {
   amount?: number;
   label?: string | null;
   accountId?: string;
+  status?: IncomeStatus;
 };
 
 export const IncomeRepository = {

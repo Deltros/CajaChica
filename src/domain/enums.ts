@@ -24,3 +24,9 @@ export const InstallmentPlanStatus = {
   PENDING: "PENDING",
 } as const;
 export type InstallmentPlanStatus = (typeof InstallmentPlanStatus)[keyof typeof InstallmentPlanStatus];
+
+export const IncomeStatus = {
+  RECEIVED: "RECEIVED",
+  PENDING: "PENDING",
+} as const;
+export type IncomeStatus = (typeof IncomeStatus)[keyof typeof IncomeStatus];

@@ -1,4 +1,4 @@
-import type { AccountType, EntrySource, ExpenseType, InstallmentPlanStatus } from "./enums";
+import type { AccountType, EntrySource, ExpenseType, IncomeStatus, InstallmentPlanStatus } from "./enums";
 
 // ── Entidades base ────────────────────────────────────────────────────────────
 
@@ -27,6 +27,7 @@ export type IncomeDTO = {
   label: string | null;
   date: string;
   source: EntrySource;
+  status: IncomeStatus;
   account: AccountDTO;
   categories: CategoryRef[];
 };
@@ -87,6 +88,8 @@ export type IncomeEntry = {
   accountId: string;
   amount: number;
   source: EntrySource;
+  // Omitted status means RECEIVED (the schema default).
+  status?: IncomeStatus;
   date: string | Date;
 };
 
@@ -121,12 +124,15 @@ export type AccountBalanceSummary = {
   accountId: string;
   balance: number;
   pendingSpent: number;
+  pendingIncome: number;
+  balanceWithPending: number;
   totalRemainingDebt: number;
   postAdjUserSpent: number;
 };
 
 export type PeriodSummary = {
   totalIncome: number;
+  totalPendingIncome: number;
   totalFixed: number;
   totalSavings: number;
   totalVariable: number;

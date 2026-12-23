@@ -68,10 +68,17 @@ model Income {
   label     String?
   date      DateTime    @default(now())
   source    EntrySource @default(USER)
+  status    IncomeStatus @default(RECEIVED)
 
   period     MonthlyPeriod    @relation(fields: [periodId], references: [id], onDelete: Cascade)
   account    Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
   categories IncomeCategory[]
+}
+
+// PENDING: el ingreso aún no se recibe; no suma al saldo hasta pasar a RECEIVED.
+enum IncomeStatus {
+  RECEIVED
+  PENDING
 }
 
 model IncomeCategory {

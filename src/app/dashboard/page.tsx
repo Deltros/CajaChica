@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { formatCLP } from "@/lib/format";
 import { installmentNumberForPeriod, isPendingPlan } from "@/domain/calculators/installments";
+import { isPendingIncome } from "@/domain/calculators/incomes";
 import * as apiClient from "@/apiClient";
 import type { AccountDTO, ExpenseDTO, IncomeDTO, PeriodDTO, PeriodInstallmentDTO, InstallmentPlanDTO, PeriodSummary } from "@/domain/types";
 import ExpenseModal, { Modal, type EditExpense } from "@/components/ExpenseModal";
@@ -14,6 +15,7 @@ import { Logo } from "@/components/Logo";
 import DailyDonut from "@/components/DailyDonut";
 import StackedBudgetBar from "@/components/StackedBudgetBar";
 import PendingExpenseModal from "@/components/PendingExpenseModal";
+import PendingIncomeModal from "@/components/PendingIncomeModal";
 import ExpenseList from "@/components/ExpenseList";
 import IncomeList from "@/components/IncomeList";
 import CategoryHeader from "@/components/CategoryHeader";
@@ -59,6 +61,8 @@ export default function DashboardPage() {
   const [openSections, setOpenSections] = useState<ReadonlySet<ExpenseSection>>(() => new Set());
   const [showZeroAccounts, setShowZeroAccounts] = useState(false);
   const [selectedPending, setSelectedPending] = useState<ExpenseDTO | null>(null);
+  const [selectedPendingIncome, setSelectedPendingIncome] = useState<IncomeDTO | null>(null);
+  const [showPendingIncomes, setShowPendingIncomes] = useState(false);
   const [confirmDeleteFixed, setConfirmDeleteFixed] = useState<ExpenseDTO | null>(null);
   const [editExpense, setEditExpense] = useState<EditExpense | null>(null);
   const [editIncome, setEditIncome] = useState<EditIncome | null>(null);
@@ -125,6 +129,8 @@ export default function DashboardPage() {
   const savings = period?.expenses.filter((e) => e.type === ExpenseType.SAVING) ?? [];
   const variableExpenses = period?.expenses.filter((e) => e.type === ExpenseType.VARIABLE) ?? [];
   const pendingExpenses = period?.expenses.filter((e) => e.type === ExpenseType.PENDING) ?? [];
+  const receivedIncomes = period?.incomes.filter((i) => !isPendingIncome(i)) ?? [];
+  const pendingIncomes = period?.incomes.filter(isPendingIncome) ?? [];
   const unpaidInstallments = period?.installments.filter((i) => !i.isPaid) ?? [];
   const activeInstallments = unpaidInstallments.filter((i) => !isPendingPlan(i.plan));
   const pendingPlanInstallments = unpaidInstallments.filter((i) => isPendingPlan(i.plan));
@@ -132,6 +138,7 @@ export default function DashboardPage() {
 
   const {
     totalIncome = 0,
+    totalPendingIncome = 0,
     totalFixed = 0,
     totalSavings = 0,
     totalVariable = 0,
@@ -147,6 +154,10 @@ export default function DashboardPage() {
 
   const totalPositive = accountBalances.filter((b) => b.balance > 0).reduce((s, b) => s + b.balance, 0);
   const totalNegative = accountBalances.filter((b) => b.balance < 0).reduce((s, b) => s + b.balance, 0);
+
+  const hasPending = accountBalances.some((b) => b.pendingSpent > 0 || b.pendingIncome > 0);
+  const positiveWithPending = accountBalances.reduce((s, b) => s + Math.max(0, b.balanceWithPending), 0);
+  const negativeWithPending = accountBalances.reduce((s, b) => s + Math.min(0, b.balanceWithPending), 0);
 
   function prevMonth() {
     if (month === 1) { setMonth(12); setYear((y) => y - 1); }
@@ -239,7 +250,7 @@ export default function DashboardPage() {
                       {daysLeft} <span style={{ color: "var(--ink-3)" }}>días restantes de mes</span>
                     </span>
                   </div>
-                  {totalPending > 0 && (
+                  {(totalPending > 0 || totalPendingIncome > 0) && (
                     <div style={{ marginTop: 6, fontSize: 12, color: "var(--pending)", fontVariantNumeric: "tabular-nums" }}>
                       ({dailyBudgetWithPending < 0 ? neg(dailyBudgetWithPending) : formatCLP(dailyBudgetWithPending)} con pendientes)
                     </div>
@@ -263,6 +274,7 @@ export default function DashboardPage() {
               totalCuotas={totalPendingInstallments}
               totalVariable={effectiveTotalVariable}
               totalPending={totalPending}
+              totalPendingIncome={totalPendingIncome}
             />
 
             {/* ── Ingresos ── */}
@@ -278,7 +290,7 @@ export default function DashboardPage() {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span style={{ ...SERIF, fontSize: 22, letterSpacing: "-0.02em", color: "var(--accent)" }}>
-                      {formatCLP(totalIncome)}
+                      {formatCLP(totalIncome + totalPendingIncome)}
                     </span>
                     <button
                       onClick={(e) => { e.stopPropagation(); setShowIncomeModal(true); }}
@@ -290,10 +302,56 @@ export default function DashboardPage() {
                 </div>
                 {showIngresos && (
                   <div style={{ borderTop: "1px solid var(--line-soft)" }}>
-                    {!period?.incomes.length ? (
+                    {receivedIncomes.length === 0 && pendingIncomes.length === 0 ? (
                       <p style={{ textAlign: "center", color: "var(--ink-4)", fontSize: 13, padding: "16px 0" }}>Sin ingresos registrados</p>
                     ) : (
-                      <IncomeList items={period.incomes} onDelete={handleDeleteIncome} onEdit={setEditIncome} />
+                      <IncomeList items={receivedIncomes} onDelete={handleDeleteIncome} onEdit={setEditIncome} />
+                    )}
+
+                    {/* Ingresos pendientes */}
+                    {pendingIncomes.length > 0 && (
+                      <>
+                        <CategoryHeader
+                          label="Ingresos pendientes"
+                          total={totalPendingIncome}
+                          barColor="var(--pending)"
+                          open={showPendingIncomes}
+                          onToggle={() => setShowPendingIncomes((v) => !v)}
+                        />
+                        {showPendingIncomes && (
+                          <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                            {pendingIncomes.map((i, idx) => (
+                              <li
+                                key={i.id}
+                                onClick={() => setSelectedPendingIncome(i)}
+                                style={{
+                                  display: "flex", alignItems: "flex-start", justifyContent: "space-between",
+                                  gap: 12, padding: "14px 18px",
+                                  borderTop: idx === 0 ? "none" : "1px solid var(--line-soft)",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <span style={{ fontSize: 14.5, color: "var(--ink)" }}>{i.label || i.account.name}</span>
+                                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, fontSize: 11 }}>
+                                    <span style={{ padding: "2px 8px", borderRadius: 99, background: "var(--pending-soft)", color: "var(--pending)" }}>
+                                      {i.account.name}
+                                    </span>
+                                    {i.categories.map(({ category }) => (
+                                      <span key={category.id} style={{ padding: "2px 8px", borderRadius: 99, background: "var(--pending-soft)", color: "var(--pending)" }}>
+                                        {category.name}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                                <span style={{ ...MONO, fontSize: 14, fontWeight: 500, color: "var(--pending)", whiteSpace: "nowrap" }}>
+                                  + {formatCLP(i.amount)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
@@ -321,7 +379,7 @@ export default function DashboardPage() {
                   </div>
                   {showSaldo && (
                     <div style={{ borderTop: "1px solid var(--line-soft)" }}>
-                      {accountBalances.some((b) => b.pendingSpent > 0) && (
+                      {hasPending && (
                         <div style={{
                           padding: "8px 18px", borderBottom: "1px solid var(--line-soft)",
                           display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -331,18 +389,19 @@ export default function DashboardPage() {
                             Con pendientes
                           </span>
                           <span style={{ ...MONO, fontSize: 12, color: "var(--pending)", fontWeight: 500 }}>
-                            {neg(accountBalances.reduce((s, b) => s + Math.min(0, b.balance - b.pendingSpent), 0))}
+                            {formatCLP(positiveWithPending)} · {negativeWithPending < 0 ? neg(negativeWithPending) : formatCLP(0)}
                           </span>
                         </div>
                       )}
                       {(() => {
-                        const nonZero = accountBalances.filter((b) => b.balance !== 0);
-                        const zero = accountBalances.filter((b) => b.balance === 0);
+                        const isZero = (b: (typeof accountBalances)[number]) => b.balance === 0 && b.pendingIncome === 0;
+                        const nonZero = accountBalances.filter((b) => !isZero(b));
+                        const zero = accountBalances.filter(isZero);
                         const visible = showZeroAccounts ? accountBalances : nonZero;
                         return (
                           <>
                             <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                              {visible.map(({ accountId, balance, pendingSpent, totalRemainingDebt }, idx) => {
+                              {visible.map(({ accountId, balance, pendingSpent, pendingIncome, balanceWithPending, totalRemainingDebt }, idx) => {
                                 const account = activeAccounts.find((a) => a.id === accountId);
                                 if (!account) return null;
                                 return (
@@ -365,9 +424,9 @@ export default function DashboardPage() {
                                       <span style={{ ...MONO, fontWeight: 500, fontSize: 13.5, color: balance > 0 ? "var(--accent)" : balance < 0 ? "var(--danger)" : "var(--ink-4)" }}>
                                         {balance < 0 ? neg(balance) : formatCLP(balance)}
                                       </span>
-                                      {pendingSpent > 0 && (
+                                      {(pendingSpent > 0 || pendingIncome > 0) && (
                                         <span style={{ ...MONO, fontSize: 11, color: "var(--pending)" }}>
-                                          ({balance - pendingSpent < 0 ? neg(balance - pendingSpent) : formatCLP(balance - pendingSpent)} c/ pend.)
+                                          ({balanceWithPending < 0 ? neg(balanceWithPending) : formatCLP(balanceWithPending)} c/ pend.)
                                         </span>
                                       )}
                                       {totalRemainingDebt > 0 && (
@@ -735,6 +794,15 @@ export default function DashboardPage() {
           expense={selectedPending}
           accounts={activeAccounts}
           onClose={() => setSelectedPending(null)}
+          onSaved={fetchData}
+        />
+      )}
+
+      {selectedPendingIncome && (
+        <PendingIncomeModal
+          income={selectedPendingIncome}
+          accounts={activeAccounts}
+          onClose={() => setSelectedPendingIncome(null)}
           onSaved={fetchData}
         />
       )}

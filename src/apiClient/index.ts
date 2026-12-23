@@ -1,7 +1,7 @@
 "use client";
 
 import type { AccountDTO, PeriodResponse, InstallmentPlanDTO } from "@/domain/types";
-import { ExpenseType, type EntrySource, type InstallmentPlanStatus } from "@/domain/enums";
+import { ExpenseType, type EntrySource, type IncomeStatus, type InstallmentPlanStatus } from "@/domain/enums";
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
@@ -112,6 +112,7 @@ type CreateIncomeInput = {
   amount: number;
   label?: string;
   source?: EntrySource;
+  status?: IncomeStatus;
   categoryIds?: string[];
 };
 
@@ -120,6 +121,7 @@ type UpdateIncomeInput = {
   amount?: number;
   label?: string | null;
   accountId?: string;
+  status?: IncomeStatus;
   categoryIds?: string[];
 };
 

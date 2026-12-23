@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { z } from "zod";
 import { IncomeService } from "@/services/IncomeService";
-import { EntrySource } from "@/domain/enums";
+import { EntrySource, IncomeStatus } from "@/domain/enums";
 
 const createSchema = z.object({
   periodId: z.string(),
@@ -10,6 +10,7 @@ const createSchema = z.object({
   amount: z.number().positive(),
   label: z.string().optional(),
   source: z.nativeEnum(EntrySource).default(EntrySource.USER),
+  status: z.nativeEnum(IncomeStatus).default(IncomeStatus.RECEIVED),
   categoryIds: z.array(z.string()).optional(),
 });
 
@@ -18,6 +19,7 @@ const updateSchema = z.object({
   amount: z.number().positive().optional(),
   label: z.string().nullable().optional(),
   accountId: z.string().optional(),
+  status: z.nativeEnum(IncomeStatus).optional(),
   categoryIds: z.array(z.string()).optional(),
 });
 

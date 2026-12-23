@@ -8,6 +8,7 @@ import type {
   PeriodSummary,
 } from "../types";
 import { computeAccountBalance } from "./accountBalance";
+import { isPendingIncome } from "./incomes";
 import { isPendingPlan } from "./installments";
 
 function daysLeftInMonth(year: number, month: number, today: Date): number {
@@ -35,7 +36,8 @@ export function computePeriodSummary(
   month: number,
   today: Date = new Date(),
 ): PeriodSummary {
-  const totalIncome = incomes.reduce((s, i) => s + i.amount, 0);
+  const totalIncome = incomes.filter((i) => !isPendingIncome(i)).reduce((s, i) => s + i.amount, 0);
+  const totalPendingIncome = incomes.filter(isPendingIncome).reduce((s, i) => s + i.amount, 0);
   const totalFixed = expenses.filter((e) => e.type === ExpenseType.FIXED).reduce((s, e) => s + e.amount, 0);
   const totalSavings = expenses.filter((e) => e.type === ExpenseType.SAVING).reduce((s, e) => s + e.amount, 0);
   const totalVariable = expenses.filter((e) => e.type === ExpenseType.VARIABLE).reduce((s, e) => s + e.amount, 0);
@@ -61,7 +63,7 @@ export function computePeriodSummary(
 
   const daysLeft = daysLeftInMonth(year, month, today);
   const dailyBudget = daysLeft > 0 ? Math.floor(remaining / daysLeft) : 0;
-  const dailyBudgetWithPending = daysLeft > 0 ? Math.floor((remaining - totalPending) / daysLeft) : 0;
+  const dailyBudgetWithPending = daysLeft > 0 ? Math.floor((remaining - totalPending + totalPendingIncome) / daysLeft) : 0;
 
   const effectiveTotalVariable = Math.max(
     0,
@@ -70,6 +72,7 @@ export function computePeriodSummary(
 
   return {
     totalIncome,
+    totalPendingIncome,
     totalFixed,
     totalSavings,
     totalVariable,
